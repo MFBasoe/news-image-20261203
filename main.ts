@@ -10,7 +10,7 @@
 // Local run (mirrors the grader's layout):
 //   mkdir -p out && MAKEFUN_BOT_DIR=. MAKEFUN_OUTPUT_DIR=out node main.ts
 
-import { copyFileSync, mkdirSync } from 'node:fs';
+import { copyFileSync, mkdirSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 
 const botDir = process.env.MAKEFUN_BOT_DIR ?? '/bot';
@@ -22,6 +22,11 @@ mkdirSync(outputDir, { recursive: true });
 
 try {
   copyFileSync(source, target);
+  // Guard against a truncated copy: the output must be byte for byte the
+  // repository's entry.png, so the run is repeatable.
+  if (statSync(source).size !== statSync(target).size) {
+    throw new Error('copied entry.png differs in size from the repository copy');
+  }
 } catch (error) {
   console.error(`Could not copy entry.png from ${source}: ${(error as Error).message}`);
   process.exit(1);
